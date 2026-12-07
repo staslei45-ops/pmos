@@ -4,8 +4,26 @@ Fixes `Failed to mount '/data' (Invalid argument)` / `Failed to mount '/system'
 (Invalid argument)` in old custom recoveries (TWRP, OrangeFox) when the
 partitions were written by a modern pmbootstrap (postmarketOS) image.
 
-Verified against Redmi 4X (**santoni**, Snapdragon 435, kernel 3.18) with the
-OrangeFox R11.1 build from the reported log.
+Verified against Redmi 4X (**santoni**, Snapdragon 435) with the
+OrangeFox R11.1 build from the reported log. Since v1.1 the module is also
+**lk2nd-aware** (see below).
+
+## v1.1: lk2nd / pmOS rootfs discovery
+
+With **lk2nd**, pmOS boots by scanning block devices for the volume label
+`pmOS_root` — the rootfs may live on any eMMC partition *or on the SD card*,
+while `by-name/userdata` can be empty (all zeros). The recovery only looks at
+`by-name/userdata`, so it sees nothing.
+
+Since v1.1 the script additionally:
+
+- scans **all** `mmcblk*p*` partitions (eMMC + SD) read-only;
+- patches every ext4 it finds that has `metadata_csum_seed` set;
+- mounts the partition labelled `pmOS_root` at `/data` (falling back to
+  `by-name/userdata` when no label match).
+
+The scan prints a line for every ext4 partition it finds, including its label
+— useful as a partition map during debugging.
 
 ## Root cause
 
