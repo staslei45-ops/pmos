@@ -1,0 +1,20 @@
+# pmos-compat recovery service (drop-in for TWRP / OrangeFox device trees).
+#
+# Include this file from your init.recovery.<device>.rc, or append its
+# contents to it:
+#     import /init.recovery.pmos-compat.rc
+# and place pmos-compat.sh into recovery/root/system/bin/ of the tree.
+#
+# The script is a one-shot fixer: it clears unsupported ext4 features
+# (metadata_csum_seed) from data/system/cache so the recovery kernel
+# (< 4.4) can mount partitions created by modern pmbootstrap images.
+
+service pmos_compat /system/bin/pmos-compat.sh
+    class main
+    user root
+    group root
+    oneshot
+    seclabel u:r:su:s0
+
+on boot
+    start pmos_compat

@@ -1,0 +1,48 @@
+#!/sbin/sh
+#
+# pmos-compat flashable zip installer.
+# Called by the recovery as: update-binary <api> <outfd> <zipfile>
+# Patches ext4 superblocks immediately, in the running recovery session,
+# so that /data (postmarketOS rootfs) becomes mountable right away.
+
+OUTFD="$2"
+ZIPFILE="$3"
+[ -n "$OUTFD" ] || OUTFD=1
+[ -e /proc/self/fd/"$OUTFD" ] || OUTFD=1
+
+ui_print() {
+    printf 'ui_print %s\nui_print\n' "$1" > /proc/self/fd/"$OUTFD" 2>/dev/null || echo "$1"
+}
+
+TMP=/tmp/pmos_compat
+rm -rf "$TMP"
+mkdir -p "$TMP"
+
+ui_print " "
+ui_print "pmos-compat: postmarketOS ext4 compatibility fix"
+ui_print " "
+
+EXTRACTED=0
+for UNZIP in unzip busybox; do
+    if $UNZIP -o "$ZIPFILE" 'tools/pmos-compat.sh' -d "$TMP" >/dev/null 2>&1; then
+        EXTRACTED=1
+        break
+    fi
+done
+
+if [ "$EXTRACTED" != "1" ] || [ ! -f "$TMP/tools/pmos-compat.sh" ]; then
+    ui_print "Failed to extract tools/pmos-compat.sh from the zip"
+    ui_print "Nothing was changed."
+    exit 1
+fi
+
+sh "$TMP/tools/pmos-compat.sh" 2>&1 | while IFS= read -r line; do
+    ui_print "$line"
+done
+
+ui_print " "
+ui_print "If /data was patched, it is mountable now:"
+ui_print "Mount menu -> /data, or Wipe -> Advanced Wipe."
+ui_print "The fix is persistent on the partition."
+ui_print " "
+exit 0
